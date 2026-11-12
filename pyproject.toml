@@ -1,5 +1,5 @@
 [project]
-name = "fastapi-demo"
+name = "iknow_backend"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -15,10 +15,10 @@ dependencies = [
 ]
 
 [project.scripts]
-fastapi-demo = "src:app"
+iknow_backend = "src.app:app"
 
 [tool.fastapi]
-entrypoint = "src.main:app"
+entrypoint = "src.app:app"
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
