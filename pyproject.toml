@@ -15,10 +15,10 @@ dependencies = [
 ]
 
 [project.scripts]
-iknow_backend = "src.app:app"
+iknow_backend = "app.main:app"
 
 [tool.fastapi]
-entrypoint = "src.app:app"
+entrypoint = "app.main:app"
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
