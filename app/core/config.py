@@ -31,12 +31,27 @@ class Settings(BaseSettings):
     DB_USER: str = "root"
     DB_PASSWORD: str = ""
     DB_NAME: str = "demo"
-
     # 生产默认关闭 SQL 日志：echo 会打印每条 SQL 及其参数，既慢又可能泄露数据。
     DB_ECHO: bool = False
     DB_POOL_SIZE: int = Field(default=10, ge=1)
     DB_MAX_OVERFLOW: int = Field(default=10, ge=0)
     DB_POOL_RECYCLE: int = 1800
+    
+    #redis
+    REDIS_HOST: str = "localhost"
+    REDIS_PORT: int = 6379
+    REDIS_USER: str = "default"
+    REDIS_PASSWORD: str = ""
+    REDIS_DB: int = 0
+    @property
+    def redis_url(self) -> str:
+        return f"redis://{self.REDIS_USER}:{self.REDIS_PASSWORD}@{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
+    
+    #jwt
+    JWT_SECRET_KEY: str = ""
+    JWT_ALGORITHM: str = ""
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_MINUTES: int = 60
 
     @property
     def database_url(self) -> str:

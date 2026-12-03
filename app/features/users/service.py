@@ -1,17 +1,14 @@
-"""业务逻辑层：只认识「领域对象」和「领域异常」，不认识 HTTP。
-
-好处：同一段逻辑可以被 HTTP 路由、后台任务、CLI 复用；
-测试也可以直接调 service，而不必每次都走一遍网络。
-"""
 
 from __future__ import annotations
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import ConflictError, NotFoundError
+from app.core.customException import ConflictError, NotFoundError
+from app.features.users.models import User, UserRole
+from app.features.users.schemas import SearchUser, UserCreate, UserUpdate
+from app.utils.passwordHash import hash_password
 from app.features.users.models import User
-from app.features.users.schemas import PageParams, UserCreate, UserUpdate
 
 
 async def _commit_and_refresh(session: AsyncSession, user: User) -> User:
@@ -25,37 +22,44 @@ async def _commit_and_refresh(session: AsyncSession, user: User) -> User:
     return user
 
 
-async def create_user(session: AsyncSession, payload: UserCreate) -> User:
-    # 先查重：给调用方一个可读的 409，而不是让 MySQL 抛 1062 变成 500。
-    # 注意唯一索引仍是最终防线，这里的预检查只是改善错误语义（并发下仍可能竞态）。
+async def create_user(session: AsyncSession, payload: UserCreate, current_user: User) -> User:
+    
     exists = await session.scalar(
-        select(func.count()).select_from(User).where(User.email == payload.email)
+        select(func.count()).select_from(User).where(User.user_name == payload.user_name)
     )
     if exists:
-        raise ConflictError(f"邮箱 {payload.email} 已被使用")
+        raise ConflictError(f"用户名 {payload.user_name} 已被使用")
 
     user = User(**payload.model_dump())
+    user.password = hash_password(user.password)
     session.add(user)
     await session.flush()  # 发出 INSERT、拿到自增 id，但事务尚未提交
+    if payload.role_ids is not None:
+        session.add_all(
+            UserRole(user_id=user.id, role_id=role_id, assigned_by=current_user.id) for role_id in payload.role_ids
+        )
     return await _commit_and_refresh(session, user)
 
 
-async def get_user(session: AsyncSession, user_id: int) -> User:
+async def get_user_for_userid(session: AsyncSession, user_id: int) -> User:
     user = await session.get(User, user_id)
     if user is None:
         raise NotFoundError(f"用户 {user_id} 不存在")
     return user
 
+async def get_user_role_ids(session: AsyncSession, user_id: int) -> list[UserRole]:
+    stmt = select(UserRole).where(UserRole.user_id == user_id)
+    return (await session.scalars(stmt)).all()
 
-async def list_users(session: AsyncSession, params: PageParams) -> tuple[list[User], int]:
+async def list_users(session: AsyncSession, payload: SearchUser) -> tuple[list[User], int]:
     # 两次查询：一次 count 给前端算总页数，一次取当前页数据。
     total = await session.scalar(select(func.count()).select_from(User))
 
     stmt = (
         select(User)
-        .order_by(User.id.desc())  # 稳定排序，否则翻页时可能重复或漏项
-        .offset(params.offset)
-        .limit(params.page_size)
+        .order_by(User.id.desc())
+        .offset(payload.offset)
+        .limit(payload.page_size)
     )
     # 单表查询没有关联加载，因此不存在 N+1。
     # 将来给 User 加关联集合时，列表接口必须显式 selectinload / joinedload。
@@ -63,8 +67,8 @@ async def list_users(session: AsyncSession, params: PageParams) -> tuple[list[Us
     return items, int(total or 0)
 
 
-async def update_user(session: AsyncSession, user_id: int, payload: UserUpdate) -> User:
-    user = await get_user(session, user_id)
+async def update_user(session: AsyncSession, user_id: int, payload: UserUpdate, current_user: User) -> User:
+    user = await get_user_for_userid(session, user_id)
     # exclude_unset 是 PATCH 的灵魂：没传的字段不进 changes，就不会被覆盖成默认值。
     changes = payload.model_dump(exclude_unset=True)
 
@@ -79,11 +83,24 @@ async def update_user(session: AsyncSession, user_id: int, payload: UserUpdate) 
             raise ConflictError(f"邮箱 {new_email} 已被使用")
 
     for name, value in changes.items():
+        if name == "password":
+            value = hash_password(value)
+        
+        if name == "role_ids":
+            await session.execute(
+                delete(UserRole).where(UserRole.user_id == user_id)
+            )
+            session.add_all(
+                UserRole(user_id=user.id, role_id=role_id, assigned_by=current_user.id) for role_id in payload.role_ids
+            )
+            continue
+        
         setattr(user, name, value)
     return await _commit_and_refresh(session, user)
 
 
-async def delete_user(session: AsyncSession, user_id: int) -> None:
-    user = await get_user(session, user_id)
+async def delete_user(session: AsyncSession, user_id: int) -> User:
+    user = await get_user_for_userid(session, user_id)
     await session.delete(user)
     await session.commit()
+    return user

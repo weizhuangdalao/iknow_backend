@@ -11,6 +11,8 @@ from app.api.v1.api import api_router
 from app.core.config import settings
 from app.core.errors import ProblemDetail, register_exception_handlers
 from app.db.session import check_database, dispose_engine
+from app.db.redis import check_redis, dispose_redis
+
 
 
 @asynccontextmanager
@@ -21,9 +23,14 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     否则热重载和多 worker 停机会留下未归还的连接。
     """
     try:
+        await check_redis()
+        print("Redis connected redistribution ❤❤")
         yield
     finally:
         await dispose_engine()
+        print("Database engine disposed")
+        await dispose_redis()
+        print("Redis client closed")
 
 
 app = FastAPI(

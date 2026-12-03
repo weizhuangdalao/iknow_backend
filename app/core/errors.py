@@ -17,6 +17,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from app.core.customException import AppError
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 
@@ -29,30 +31,6 @@ class ProblemDetail(BaseModel):
     status: int = Field(description="HTTP 状态码")
     detail: str = Field(description="针对本次请求的具体说明")
     errors: list[dict[str, Any]] | None = Field(default=None, description="字段级校验错误")
-
-
-class AppError(Exception):
-    """领域异常基类。子类只声明状态码和标题，具体消息由抛出点给出。"""
-
-    status_code: int = 500
-    title: str = "Internal server error"
-    type_uri: str = "about:blank"
-
-    def __init__(self, detail: str) -> None:
-        self.detail = detail
-        super().__init__(detail)
-
-
-class NotFoundError(AppError):
-    status_code = 404
-    title = "Resource not found"
-    type_uri = "https://api.iknow.example/errors/not-found"
-
-
-class ConflictError(AppError):
-    status_code = 409
-    title = "Resource conflict"
-    type_uri = "https://api.iknow.example/errors/conflict"
 
 
 def problem_response(
@@ -81,8 +59,7 @@ def _status_title(status_code: int) -> str:
 
 
 def register_exception_handlers(app: FastAPI) -> None:
-    """把三类异常统一收口到 problem+json。
-
+    """
     1) AppError       —— 业务层主动抛出的可预期错误（404/409）
     2) HTTPException  —— FastAPI/路由层抛出的 HTTP 错误（如 503）
     3) ValidationError—— Pydantic 校验失败（422），附带字段级 loc
@@ -90,6 +67,7 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(AppError)
     async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
+        print(f"AppError: {exc}")
         return problem_response(
             exc.status_code, exc.title, exc.detail, type_uri=exc.type_uri
         )
@@ -107,6 +85,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         _: Request, exc: RequestValidationError
     ) -> JSONResponse:
         # 只取可 JSON 序列化的字段：原始 errors() 里的 ctx 可能含异常对象。
+        print(exc.errors())
         errors = [
             {"loc": list(item["loc"]), "msg": item["msg"], "type": item["type"]}
             for item in exc.errors()
@@ -116,4 +95,23 @@ def register_exception_handlers(app: FastAPI) -> None:
             "Validation failed",
             "请求参数校验未通过",
             errors=errors,
+        )
+    
+    @app.exception_handler(IntegrityError)
+    async def handle_integrity_error(_: Request, exc: IntegrityError) -> JSONResponse:
+        print(f'IntegrityError: {exc}')
+        return problem_response(
+            409,
+            "Resource conflict",
+            "数据库约束冲突",
+            type_uri="https://api.iknow.example/errors/conflict",
+        )
+        
+    @app.exception_handler(SQLAlchemyError)
+    async def handle_sqlalchemy_error(_: Request, exc: SQLAlchemyError) -> JSONResponse:
+        return problem_response(
+            500,
+            "Internal server error",
+            "数据库操作失败",
+            type_uri="https://api.iknow.example/errors/internal-server-error",
         )
