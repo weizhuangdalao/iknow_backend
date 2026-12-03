@@ -24,7 +24,6 @@ def _pool_options() -> dict[str, Any]:
         "pool_recycle": settings.DB_POOL_RECYCLE,  # 躲开 MySQL / 代理层的空闲断连
     }
 
-
 # 引擎是惰性连接池：这里只是登记配置，第一次真正用到时才建立物理连接。
 engine = create_async_engine(
     settings.database_url,

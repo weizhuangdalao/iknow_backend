@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import Boolean, Integer, String, text
+from sqlalchemy import Boolean, Integer, String, text, ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
@@ -19,11 +19,24 @@ class User(Base, TimestampMixin):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     # unique=True 会生成 uq_users_email（命名约定已在 Base 里固定），MySQL 用唯一索引实现。
-    email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True, unique=True)
     user_name: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
-    # password: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
-    nick_name: Mapped[str] = mapped_column(String(32), nullable=True)
+    password: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    nick_name: Mapped[str | None] = mapped_column(String(32), nullable=True)
     bio: Mapped[str | None] = mapped_column(String(512), nullable=True, default=None, comment="用户简介")
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("1")
     )
+
+class UserRole(Base, TimestampMixin):
+    __tablename__ = "user_roles"
+    __table_args__ = (
+        Index("ix_user_roles_role_id", "role_id"),
+        {"mysql_charset": "utf8mb4", "comment": "用户角色关联"},
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, comment="用户ID")
+    role_id: Mapped[int] = mapped_column(
+        ForeignKey("roles.id", ondelete="RESTRICT"), primary_key=True, comment="角色ID")
+    assigned_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, comment="分配人ID")
