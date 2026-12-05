@@ -14,12 +14,11 @@ from typing import Literal
 import jwt
 
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token", auto_error=False)
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 async def get_current_user_from_access(token: Annotated[str, Depends(oauth2_scheme)], session: SessionDep):
 
-    
     payload = valid_token(token, "access")
     
     if payload["refresh"]:
@@ -41,7 +40,10 @@ async def get_refresh_token_details(token: Annotated[str, Depends(oauth2_scheme)
         raise BusinessRuleError(f"请使用刷新令牌")
     return payload
 
-def valid_token(token: str, token_type: Literal["access", "refresh"]) -> dict:
+def valid_token(token: str | None, token_type: Literal["access", "refresh"]) -> dict:
+    if token is None:
+        raise UnauthorizedError(f"未提供令牌")
+    
     try:
         payload = decode_jwt(token)
     except jwt.ExpiredSignatureError as exc:

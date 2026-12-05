@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     def redis_url(self) -> str:
         return f"redis://{self.REDIS_USER}:{self.REDIS_PASSWORD}@{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
     
+    #upload
+    # 上传图片的地址
+    UPLOAD_DIR: str = "http://127.0.0.1:8000"
+    
     #jwt
     JWT_SECRET_KEY: str = ""
     JWT_ALGORITHM: str = ""

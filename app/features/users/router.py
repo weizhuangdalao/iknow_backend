@@ -68,9 +68,8 @@ async def list_users( payload: SearchUser, session: SessionDep) -> SuccessRespon
 async def get_user_detail(user_id: Annotated[int, Path(ge=1)], session: SessionDep) -> Any:
     user = await service.get_user_for_userid(session, user_id)
     role_ids = await service.get_user_role_ids(session, user_id)
-    data = {}
-    data.update(UserRead.model_validate(user))
-    data.update({"roles": [UserRole.model_validate(item) for item in role_ids]})
+    data = UserRead.model_validate(user).model_dump()
+    data.update({"roles": [UserRole.model_validate(item).model_dump() for item in role_ids]})
     return SuccessResponse(data=UserReadWithRoleIds.model_validate(data))
 
 

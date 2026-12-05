@@ -61,6 +61,9 @@ async def delete_role(session: AsyncSession, id: int) -> None:
     role = await session.get(Role, id)
     if role is None:
         raise NotFoundError(detail="该角色不存在")
+    await session.execute(
+        delete(RolePermission).where(RolePermission.role_id == role.id)
+    )
     await session.delete(role)
     await session.commit()
     
@@ -72,7 +75,6 @@ async def update_role(session: AsyncSession, id: int, payload: RoleUpdate, curre
     role.code = payload.code
     role.description = payload.description
     role.is_active = payload.is_active
-    # 更新权限 to do
     if payload.permission_ids is not None:
         await session.execute(
             delete(RolePermission).where(RolePermission.role_id == role.id)

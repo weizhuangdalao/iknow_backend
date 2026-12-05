@@ -11,12 +11,12 @@ from app.utils.autojwt import encode_jwt
 from datetime import datetime, timedelta, UTC
 from app.core.config import settings
 from app.core.customException import ExpiredError
-from app.features.auth.dependence import AccessTokenBearerDep, RefreshTokenBearerDep
+from app.features.auth.dependence import AccessTokenBearerDep, RefreshTokenBearerDep, access_token_bearer
 import uuid
 from app.db.redis import add_jti_to_blacklist
 
 
-auth_router = APIRouter(prefix="/auth", tags=["auth"])
+auth_router = APIRouter(prefix="/auth")
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
@@ -76,7 +76,7 @@ async def refresh_token(token_info: RefreshTokenBearerDep):
     raise ExpiredError(f"刷新令牌错误或已过期")
 
 # 退出登录
-@auth_router.post("/logout", response_model=SuccessResponse, summary="退出登录")
+@auth_router.post("/logout", response_model=SuccessResponse, dependencies=[access_token_bearer], summary="退出登录")
 async def logout(current_user: AccessTokenBearerDep):
     token_payload = current_user["token_payload"]
     jti = token_payload["jti"]
@@ -86,6 +86,6 @@ async def logout(current_user: AccessTokenBearerDep):
     return SuccessResponse(message="退出登录成功", data=None)
     
 
-@auth_router.get("/me")
+@auth_router.get("/me", dependencies=[access_token_bearer], summary="获取当前用户信息")
 async def me(current_user: AccessTokenBearerDep):
     return {"user_name": current_user.user_name}

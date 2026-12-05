@@ -15,7 +15,7 @@ from app.features.permissions import service
 
 
 
-permission_router = APIRouter(prefix='/permissions', tags=['权限'], dependencies=[access_token_bearer])
+permission_router = APIRouter(prefix='/permissions', dependencies=[access_token_bearer])
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 @permission_router.get(

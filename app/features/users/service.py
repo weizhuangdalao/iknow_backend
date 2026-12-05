@@ -101,6 +101,9 @@ async def update_user(session: AsyncSession, user_id: int, payload: UserUpdate, 
 
 async def delete_user(session: AsyncSession, user_id: int) -> User:
     user = await get_user_for_userid(session, user_id)
+    await session.execute(
+        delete(UserRole).where(UserRole.user_id == user_id)
+    )
     await session.delete(user)
     await session.commit()
     return user

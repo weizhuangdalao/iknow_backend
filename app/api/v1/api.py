@@ -4,6 +4,10 @@ from app.features.users.router import users_router
 from app.features.auth.router import auth_router
 from app.features.role.router import role_router
 from app.features.permissions.router import permission_router
+from app.features.blog.router import blogs_router
+from app.features.tags.router import tags_router
+from app.features.upload.router import upload_router
+
 
 
 api_router = APIRouter()
@@ -14,3 +18,6 @@ api_router.include_router(users_router, tags=["users"])
 api_router.include_router(auth_router, tags=["auth"])
 api_router.include_router(role_router, tags=["role"])
 api_router.include_router(permission_router, tags=["permissions"])
+api_router.include_router(blogs_router, tags=["blog"])
+api_router.include_router(tags_router, tags=["tags"])
+api_router.include_router(upload_router, tags=["upload"])

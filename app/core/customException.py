@@ -38,7 +38,10 @@ class UnauthorizedError(AppError):
     """未授权异常"""
     status_code = 401
     title = "Unauthorized"
-    type_uri = "https://api.iknow.example/errors/unauthorized"
+    
+    def __init__(self, detail: str, type_uri: str = "access_token_invalid") -> None:
+        self.type_uri = type_uri
+        super().__init__(detail)
     
     
 class BusinessRuleError(AppError):
