@@ -21,6 +21,8 @@ from app.db.base import Base
 from app.features.users.models import User  # noqa: F401  仅用于注册 metadata
 from app.features.role.models import Role  # noqa: F401  仅用于注册 metadata
 from app.features.permissions.models import Permission  # noqa: F401  仅用于注册 metadata
+from app.features.blog.models import Blogs  # noqa: F401  仅用于注册 metadata
+from app.features.tags.models import Tags  # noqa: F401  仅用于注册 metadata
 
 
 

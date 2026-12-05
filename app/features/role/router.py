@@ -1,8 +1,7 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Path, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_session
 from typing import Annotated, Any
-from fastapi import Depends, status
 from app.core.response import SuccessResponse
 from app.core.errors import ProblemDetail
 from app.features.auth.dependence import access_token_bearer, AccessTokenBearerDep
@@ -17,7 +16,7 @@ from app.features.role.schemas import (
 )
 from app.features.role import service
 
-role_router = APIRouter(prefix="/role", tags=["角色"] , dependencies=[access_token_bearer])
+role_router = APIRouter(prefix="/role", dependencies=[access_token_bearer])
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 # 显式声明错误响应， OpenAPI 代码生成器才能生成对应的错误类型。文档显示
@@ -46,11 +45,10 @@ async def create_role(payload: RoleCreate, session: SessionDep, auth: AccessToke
     responses=ERROR_RESPONSES,
     summary="获取角色详情",
 )
-async def get_role_detail(id: int, session: SessionDep):
+async def get_role_detail(id: Annotated[int, Path()], session: SessionDep):
     role, permissions = await service.get_role_detail(session, id)
-    data = {}
-    data.update(RoleRead.model_validate(role))
-    data.update({"permissions": [RolePermission.model_validate(permission) for permission in permissions]})
+    data = RoleRead.model_validate(role).model_dump()
+    data.update({"permissions": [RolePermission.model_validate(permission).model_dump() for permission in permissions]})
     return SuccessResponse[RoleReadWithPermissions](data=RoleReadWithPermissions.model_validate(data))
 
 @role_router.post(
@@ -87,7 +85,7 @@ async def get_all_roles(session: SessionDep) -> SuccessResponse[list[RoleRead]]:
     responses=ERROR_RESPONSES,
     summary="删除角色",
 )
-async def delete_role(id: int, session: SessionDep) -> SuccessResponse[None]:
+async def delete_role(id: Annotated[int, Path()], session: SessionDep) -> SuccessResponse[None]:
     await service.delete_role(session, id)
     return SuccessResponse[None](message="role deleted successfully")
 
@@ -98,7 +96,7 @@ async def delete_role(id: int, session: SessionDep) -> SuccessResponse[None]:
     responses=ERROR_RESPONSES,
     summary="更新角色",
 )
-async def update_role(id: int, payload: RoleUpdate, session: SessionDep, auth: AccessTokenBearerDep) -> SuccessResponse[RoleRead]:
+async def update_role(id: Annotated[int, Path()],  payload: RoleUpdate, session: SessionDep, auth: AccessTokenBearerDep) -> SuccessResponse[RoleRead]:
     current_user = auth["user"]
     role = await service.update_role(session, id, payload, current_user)
     return SuccessResponse[RoleRead](message="role updated successfully", data=role)

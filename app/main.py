@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.api import api_router
 from app.core.config import settings
@@ -40,6 +41,7 @@ app = FastAPI(
 )
 register_exception_handlers(app)
 app.include_router(api_router, prefix="/api/v1")
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 
 @app.get("/healthz", tags=["ops"], summary="存活探针：进程还活着吗")
