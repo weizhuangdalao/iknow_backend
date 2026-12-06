@@ -44,6 +44,9 @@ async def get_tag_list(search: TagSearch, session: AsyncSession) -> tuple[list[T
     tags = list((await session.scalars(stmt)).all())
     return tags, int(total or 0)
 
+async def get_all_tags(session: AsyncSession) -> list[Tags]:
+    return list((await session.scalars(select(Tags))).all())
+
 async def update_tag(id: int, tag: TagCreateAndUpdate, session: AsyncSession) -> Tags:
     item = await session.get(Tags, id)
     if not item:

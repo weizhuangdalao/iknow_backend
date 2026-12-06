@@ -41,6 +41,7 @@ class BlogSearch(BaseModel):
     
     title: str | None = Field(default=None, description="博客标题")
     type: int | None = Field(default=None, description="博客类型")
+    tag_ids: list[int] | None = Field(default=None, description="标签ID列表")
     is_published: bool | None = Field(default=None, description="是否发布")
     page: int = Field(ge=1, description="当前页码")
     page_size: int = Field(ge=1, description="每页条数")

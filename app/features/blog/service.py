@@ -45,14 +45,21 @@ async def get_blog_list(
     session: AsyncSession, searchPayload: BlogSearch
 ) -> tuple[list[Blogs], int]:
     """分页查询博客"""
+    print(f"searchPayload: {searchPayload}")
     conditions = []
-    if searchPayload.title is not None:
+    if searchPayload.title:
         conditions.append(Blogs.title.like(f"%{searchPayload.title}%"))
-    if searchPayload.type is not None:
+    if searchPayload.type:
         conditions.append(Blogs.type == searchPayload.type)
     if searchPayload.is_published is not None:
         conditions.append(
             Blogs.is_published == searchPayload.is_published
+        )
+    if searchPayload.tag_ids is not None:
+        conditions.append(
+            Blogs.blog_id.in_(
+                select(BlogTags.blog_id).where(BlogTags.tag_id.in_(searchPayload.tag_ids))
+            )
         )
     
     total = await session.scalar(
