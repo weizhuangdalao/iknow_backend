@@ -53,6 +53,7 @@ async def get_all_tags(session: SessionDep):
     tags = await service.get_all_tags(session)
     return SuccessResponse[list[TagRead]](data=[TagRead.model_validate(item) for item in tags])
 
+
 @tags_router.patch(
     "/{id}",
     status_code=status.HTTP_200_OK,

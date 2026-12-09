@@ -51,7 +51,7 @@ async def update_tag(id: int, tag: TagCreateAndUpdate, session: AsyncSession) ->
     item = await session.get(Tags, id)
     if not item:
         raise NotFoundError("标签不存在")
-    # 形参 tag 是请求体，不能直接拿它当 ORM 对象用；
+    # 形参 tag 是请求体，不能直接拿它当 ORM 对象用
     # exclude_unset 让 PATCH 只覆盖真正传上来的字段
     data = tag.model_dump(exclude_unset=True)
     if data.get("title"):
