@@ -14,7 +14,7 @@ from app.features.tags.schemas import (
 )
 from app.features.tags import service
 
-tags_router = APIRouter(prefix="/tag", dependencies=[access_token_bearer])
+tags_router = APIRouter(prefix="/tag")
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 @tags_router.post(
@@ -23,7 +23,7 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
     response_model=SuccessResponse[TagRead],
     summary="创建标签",
 )
-async def create_tag(tag: TagCreateAndUpdate, session: SessionDep):
+async def create_tag(tag: TagCreateAndUpdate, session: SessionDep, auth: AccessTokenBearerDep):
     item = await service.create_tag(tag, session)
     return SuccessResponse[TagRead](data=TagRead.model_validate(item))
 
@@ -42,6 +42,17 @@ async def get_tag_list(search: TagSearch, session: SessionDep):
             page=search.page,
             page_size=search.page_size,
         ))
+    
+@tags_router.get(
+    "",
+    status_code=status.HTTP_200_OK,
+    response_model=SuccessResponse[list[TagRead]],
+    summary="获取所有标签",
+)
+async def get_all_tags(session: SessionDep):
+    tags = await service.get_all_tags(session)
+    return SuccessResponse[list[TagRead]](data=[TagRead.model_validate(item) for item in tags])
+
 
 @tags_router.patch(
     "/{id}",
@@ -49,7 +60,7 @@ async def get_tag_list(search: TagSearch, session: SessionDep):
     response_model=SuccessResponse[TagRead],
     summary="更新标签",
 )
-async def update_tag(id: int, tag: TagCreateAndUpdate, session: SessionDep):
+async def update_tag(id: int, tag: TagCreateAndUpdate, session: SessionDep, auth: AccessTokenBearerDep):
     item = await service.update_tag(id, tag, session)
     return SuccessResponse[TagRead](data=TagRead.model_validate(item))
 
@@ -59,7 +70,7 @@ async def update_tag(id: int, tag: TagCreateAndUpdate, session: SessionDep):
     response_model=SuccessResponse[None],
     summary="删除标签",
 )
-async def delete_tag(id: int, session: SessionDep):
+async def delete_tag(id: int, session: SessionDep, auth: AccessTokenBearerDep):
     await service.delete_tag(id, session)
     return SuccessResponse(
         message="删除成功",

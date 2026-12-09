@@ -1,3 +1,6 @@
+'''
+展示博客的路由不需要校验token, 供所有用户访问
+'''
 from fastapi import APIRouter, status, Depends, Path
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.features.auth.dependence import access_token_bearer, AccessTokenBearerDep
@@ -11,7 +14,7 @@ import uuid
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
-blogs_router = APIRouter(prefix="/blogs", dependencies=[access_token_bearer])
+blogs_router = APIRouter(prefix="/blogs")
 
 
 @blogs_router.post(
@@ -83,6 +86,7 @@ async def update_blog(
     blog_id: Annotated[uuid.UUID, Path()],
     blogPayload: BlogCreateAndUpdate,
     session: SessionDep,
+    auth: AccessTokenBearerDep
 ):
     item = await service.update_blog(session, blog_id, blogPayload)
     return SuccessResponse(
@@ -100,6 +104,7 @@ async def update_blog(
 async def delete_blog(
     blog_id: Annotated[uuid.UUID, Path()],
     session: SessionDep,
+    auth: AccessTokenBearerDep
 ):
     await service.delete_blog(session, blog_id)
     return SuccessResponse(
